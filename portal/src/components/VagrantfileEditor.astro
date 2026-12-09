@@ -1,0 +1,76 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  code: string;
+  provider: string;
+}
+
+const { code, provider } = Astro.props;
+---
+
+<section class="vagrant-editor" aria-label={`Vagrantfile de ${provider}`}>
+  <header class="vagrant-editor-header">
+    <div class="vagrant-editor-title"><span class="editor-file-icon"><Icon name="code" size={16} /></span><div><strong>Vagrantfile</strong><span>Edite e copie para seu projeto</span></div></div>
+    <div class="vagrant-editor-actions"><span class="editor-language">Ruby</span><button type="button" data-editor-reset><Icon name="rotate" size={14} /> Restaurar</button><button class="editor-copy" type="button" data-editor-copy><Icon name="copy" size={14} /> Copiar código</button></div>
+  </header>
+  <div class="vagrant-editor-mount" data-vagrant-editor data-provider={provider} aria-label="Editor Vagrantfile"></div>
+  <textarea class="editor-source" data-editor-source aria-hidden="true" tabindex="-1">{code}</textarea>
+  <footer class="vagrant-editor-footer"><span><span class="editor-live-dot"></span> Vagrant Ruby DSL</span><span data-editor-status>Pronto para editar</span></footer>
+</section>
+
+<script>
+  import { basicSetup } from 'codemirror';
+  import { StreamLanguage } from '@codemirror/language';
+  import { ruby } from '@codemirror/legacy-modes/mode/ruby';
+  import { oneDark } from '@codemirror/theme-one-dark';
+  import { EditorView } from '@codemirror/view';
+
+  document.querySelectorAll<HTMLElement>('[data-vagrant-editor]').forEach((mount) => {
+    if (mount.dataset.ready) return;
+    mount.dataset.ready = 'true';
+    const editorSection = mount.closest<HTMLElement>('.vagrant-editor');
+    const source = editorSection?.querySelector<HTMLTextAreaElement>('[data-editor-source]');
+    const status = editorSection?.querySelector<HTMLElement>('[data-editor-status]');
+    const reset = editorSection?.querySelector<HTMLButtonElement>('[data-editor-reset]');
+    const copy = editorSection?.querySelector<HTMLButtonElement>('[data-editor-copy]');
+    if (!source || !editorSection) return;
+    const initialCode = source.value.trim();
+    const editor = new EditorView({
+      doc: initialCode,
+      extensions: [
+        basicSetup,
+        StreamLanguage.define(ruby),
+        oneDark,
+        EditorView.lineWrapping,
+        EditorView.theme({
+          '&': { minHeight: '260px', fontSize: '13px', backgroundColor: '#081322' },
+          '.cm-scroller': { fontFamily: '"SFMono-Regular", Consolas, "Liberation Mono", monospace', lineHeight: '1.7' },
+          '.cm-content': { padding: '18px 0' },
+          '.cm-gutters': { backgroundColor: '#081322', borderRight: '1px solid #22344f', color: '#7186a4' },
+          '.cm-activeLineGutter': { backgroundColor: '#12243a' },
+          '&.cm-focused': { outline: 'none' }
+        })
+      ],
+      parent: mount,
+      dispatch: (transaction, view) => {
+        view.update([transaction]);
+        if (transaction.docChanged && status) status.textContent = 'Alterações locais';
+      }
+    });
+    reset?.addEventListener('click', () => {
+      editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: initialCode } });
+      status && (status.textContent = 'Configuração restaurada');
+    });
+    copy?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(editor.state.doc.toString());
+        copy.innerHTML = '<span aria-hidden="true">✓</span> Copiado';
+        status && (status.textContent = 'Código copiado');
+        window.setTimeout(() => { copy.innerHTML = '<span aria-hidden="true">⧉</span> Copiar código'; }, 1800);
+      } catch {
+        status && (status.textContent = 'Permita acesso à área de transferência para copiar');
+      }
+    });
+  });
+</script>

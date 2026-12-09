@@ -294,3 +294,52 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Legibilidade e editor de configuração Vagrant */
+.desktop-nav { font-size: 14px; }
+.desktop-nav a { display: inline-flex; align-items: center; gap: 5px; }
+.header-action, .button, .text-link { font-size: 13px; }
+.hero-search input { color: #172844; caret-color: var(--blue); font-size: 15px; }
+.hero-search input::placeholder { color: #64748b; opacity: 1; }
+.catalog-search input { color: #f0f5ff; font-size: 14px; }
+.catalog-search input::placeholder { color: #aabbd2; opacity: 1; }
+.hero-description, .page-hero p { font-size: 16px; }
+.box-card-copy p, .section-heading p, .trust-intro p, .step-card p, .detail-description { font-size: 14px; }
+.box-card-meta, .provider-list span, .release-meta, .detail-heading p { font-size: 12px; }
+.box-tags span, .detail-tags span { font-size: 11px; }
+.section-kicker, .box-kicker, .provider-label, .eyebrow { font-size: 11px; }
+.provider-specs div { font-size: 12px; }
+.provider-specs strong { font-size: 13px; }
+.checksum-block code { font-size: 12px; }
+.vagrant-config { margin-top: 18px; padding-top: 16px; border-top: 1px solid #263d5e; }
+.vagrant-config summary { font-size: 13px; }
+.vagrant-config[open] summary { margin-bottom: 12px; }
+.vagrant-editor { overflow: hidden; border: 1px solid #2a4063; border-radius: 9px; background: #081322; box-shadow: 0 12px 30px #00000020; }
+.vagrant-editor-header, .vagrant-editor-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; }
+.vagrant-editor-header { flex-wrap: wrap; border-bottom: 1px solid #22344f; background: #101f33; }
+.vagrant-editor-title { display: flex; align-items: center; gap: 10px; }
+.editor-file-icon { display: grid; width: 31px; height: 31px; place-items: center; border: 1px solid #2f527e; border-radius: 7px; background: #152b49; color: #80b6ff; }
+.vagrant-editor-title strong, .vagrant-editor-title > div > span { display: block; }
+.vagrant-editor-title strong { color: #eaf2ff; font-size: 13px; }
+.vagrant-editor-title > div > span { margin-top: 2px; color: #9aacc6; font-size: 12px; }
+.vagrant-editor-actions { display: flex; align-items: center; gap: 7px; }
+.vagrant-editor-actions button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 9px; border: 1px solid #344b6a; border-radius: 6px; background: #172b47; color: #d7e5f8; font-size: 12px; }
+.vagrant-editor-actions button:hover { border-color: #5386c3; background: #1c3659; }
+.vagrant-editor-actions .editor-copy { border-color: #1768f5; background: #1768f5; color: #fff; }
+.vagrant-editor-actions .editor-copy:hover { background: #2878fa; }
+.editor-language { margin-right: 4px; padding: 4px 8px; border: 1px solid #344b6a; border-radius: 5px; color: #a8bdd9; font: 11px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.vagrant-editor-mount { min-height: 260px; }
+.vagrant-editor-mount .cm-editor { min-height: 260px; color: #dce7f6; }
+.vagrant-editor-mount .cm-scroller { overflow: auto; }
+.vagrant-editor-mount .cm-gutters { user-select: none; }
+.vagrant-editor-mount .cm-activeLine { background: #ffffff08; }
+.vagrant-editor-footer { min-height: 37px; border-top: 1px solid #22344f; color: #91a5c1; font-size: 11px; }
+.vagrant-editor-footer > span:first-child { display: inline-flex; align-items: center; gap: 7px; }
+.editor-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px #32c99788; }
+.editor-source { display: none; }
+@media (max-width: 680px) {
+  .hero-search input { font-size: 14px; }
+  .vagrant-editor-header { align-items: flex-start; }
+  .vagrant-editor-actions { width: 100%; flex-wrap: wrap; }
+  .vagrant-editor-footer { font-size: 10px; }
+}

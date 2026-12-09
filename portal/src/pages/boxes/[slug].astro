@@ -1,6 +1,7 @@
 ---
 import SiteLayout from '../../components/SiteLayout.astro';
 import Icon from '../../components/Icon.astro';
+import VagrantfileEditor from '../../components/VagrantfileEditor.astro';
 import catalog from '../../data/catalog.json';
 
 export function getStaticPaths() {
@@ -44,7 +45,7 @@ end`;
         <div class="detail-section-title"><div><span class="section-kicker">RELEASE MAIS RECENTE</span><h2>Versão {box.version}</h2></div><span class="status-badge"><span></span> Publicada</span></div>
         <div class="release-meta"><span><Icon name="cpu" size={16} /> {box.architecture}</span><span><Icon name="calendar" size={16} /> Atualizada em {releaseDate}</span></div>
         <div class="provider-listing-heading"><h3>Providers</h3><span>{box.providers.length} {box.providers.length === 1 ? 'formato disponível' : 'formatos disponíveis'}</span></div>
-        {box.providers.map((provider) => {
+        {box.providers.map((provider, providerIndex) => {
           const sizeGb = (provider.sizeBytes / 1_000_000_000).toFixed(2);
           const snippet = vagrantfile(provider);
           return <article class="provider-card">
@@ -52,7 +53,7 @@ end`;
             <div class="provider-specs"><div><Icon name="cpu" size={17} /><span>Arquitetura</span><strong>{box.architecture}</strong></div><div><Icon name="hard-drive" size={17} /><span>Tamanho</span><strong>{sizeGb} GB</strong></div><div><Icon name="shield" size={17} /><span>Integridade</span><strong>{provider.checksumType.toUpperCase()}</strong></div></div>
             <div class="checksum-block"><div><span class="provider-label">CHECKSUM {provider.checksumType.toUpperCase()}</span><code>{provider.checksum}</code></div><button class="copy-button" type="button" data-copy={provider.checksum} aria-label={`Copiar checksum ${provider.checksumType}`}><Icon name="copy" size={16} /> Copiar</button></div>
             <a class="button button-primary download-button" href={provider.downloadUrl} target="_blank" rel="noreferrer"><Icon name="download" size={18} /> Baixar arquivo .box <Icon name="external" size={16} /></a>
-            <details class="vagrant-config"><summary>Usar esta release no Vagrantfile <Icon name="chevron" size={15} /></summary><div class="code-block multiline"><code>{snippet}</code><button type="button" data-copy={snippet} aria-label="Copiar configuração Vagrant"><Icon name="copy" size={15} /></button></div></details>
+            <details class="vagrant-config" open={providerIndex === 0}><summary>Configuração para Vagrant <Icon name="chevron" size={15} /></summary><VagrantfileEditor code={snippet} provider={provider.label} /></details>
           </article>;
         })}
         <div class="notice"><Icon name="shield" size={18} /><p>Depois do download, valide o arquivo com o SHA-256 exibido acima.</p></div>
