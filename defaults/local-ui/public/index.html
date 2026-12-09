@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#071225" />
+    <meta name="description" content="Crie boxes Bento localmente com o Vagrant Hub Studio." />
+    <title>Vagrant Hub Studio</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/studio-catalog.css" />
+    <script type="module" src="/studio.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="rail" aria-label="Navegação principal">
+        <a class="brand-mark" href="#top" aria-label="Vagrant Hub Studio"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 3 12 6.5v13L16 29 4 22.5v-13L16 3Z"/><path d="m4 9.5 12 7 12-7M16 16.5V29"/></svg></a>
+        <span class="rail-divider"></span>
+        <a class="rail-link active" href="#builder" aria-label="Criador de boxes" title="Criador de boxes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></a>
+        <a class="rail-link" href="https://developer.hashicorp.com/packer" target="_blank" rel="noreferrer" aria-label="Documentação do Packer" title="Documentação do Packer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"/><path d="m3.5 7.5 8.5 5 8.5-5M12 12.5V21"/></svg></a>
+        <div class="rail-spacer"></div>
+        <span class="rail-version">LOCAL</span>
+      </aside>
+
+      <div class="workspace" id="top">
+        <header class="topbar">
+          <div class="topbar-title"><span class="eyebrow">VAGRANT HUB <i></i> STUDIO</span><h1>Construtor de boxes</h1></div>
+          <div class="topbar-right"><span id="connection-state" class="connection-pill"><i></i><span>Conectando ao host</span></span><button class="icon-button" id="refresh-button" type="button" aria-label="Atualizar status" title="Atualizar status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9a7 7 0 0 1 12-2l2.5 2M4 15l2.5 2a7 7 0 0 0 12-2"/></svg></button></div>
+        </header>
+
+        <main class="main-content" id="builder">
+          <section class="welcome-row">
+            <div><div class="eyebrow">BUILD LOCAL <span class="version-tag">BENTO</span></div><h2>Monte sua próxima imagem.</h2><p>Escolha um perfil do Bento, selecione os hypervisors disponíveis e acompanhe o Packer em tempo real.</p></div>
+            <div class="welcome-art" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="orbit orbit-three"></span><svg viewBox="0 0 72 72"><path d="m36 8 26 14v28L36 64 10 50V22L36 8Z"/><path d="m10 22 26 15 26-15M36 37v27"/></svg></div>
+          </section>
+
+          <section class="environment-strip" aria-label="Estado das dependências">
+            <div class="environment-heading"><span class="status-dot" id="environment-dot"></span><strong>Ambiente local</strong><span id="host-name" class="host-name">Detectando plataforma</span></div>
+            <div class="dependency-list" id="dependency-list"><span class="loading-copy">Verificando ferramentas…</span></div>
+          </section>
+
+          <div class="builder-grid">
+            <section class="configuration-panel panel">
+              <div class="panel-heading"><div><span class="step-label">01 <i></i> CONFIGURAÇÃO</span><h3>Defina o build</h3></div><span class="required-note">* Obrigatório</span></div>
+
+              <div class="field-block">
+                <div class="field-label-row"><label for="profile-search">Perfil Bento <span>*</span></label><span id="profile-count" class="field-hint">— perfis</span></div>
+                <div class="search-control"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="profile-search" type="search" placeholder="Buscar distribuição, versão ou arquitetura…" autocomplete="off" /><kbd id="shortcut-label">Ctrl K</kbd></div>
+                <div class="profile-filters"><label class="distro-filter" for="family-filter"><span>Distribuição</span><select id="family-filter"><option value="all">Todas as distribuições</option></select></label><div class="architecture-filter" id="architecture-filter" role="group" aria-label="Filtrar por arquitetura"><span>Arquitetura</span><div class="architecture-options"><button type="button" data-architecture="all" class="active" aria-pressed="true">Todas</button><button type="button" data-architecture="x86_64" aria-pressed="false">x86_64</button><button type="button" data-architecture="aarch64" aria-pressed="false">ARM64</button></div></div></div>
+                <div class="profile-list" id="profile-list" role="listbox" aria-label="Perfis Bento agrupados por distribuição e arquitetura"><div class="empty-loading">Lendo perfis do checkout Bento…</div></div>
+                <div class="selected-profile" id="selected-profile" hidden></div>
+              </div>
+
+              <div class="field-block providers-block">
+                <div class="field-label-row"><div><span class="field-title">Providers <span>*</span></span><p class="field-description">Você pode gerar para mais de um provider na mesma execução.</p></div><button id="select-compatible" class="text-button" type="button" disabled>Selecionar compatíveis</button></div>
+                <div class="provider-grid" id="provider-grid"><div class="provider-empty">Selecione um perfil para ver os providers.</div></div>
+                <div class="provider-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"/><path d="M12 8v5m0 3h.01"/></svg><span>Builds paralelos compartilham recursos do host. Selecione apenas os providers que você quer gerar agora.</span></div>
+              </div>
+
+              <div class="publish-option" id="publish-option"><label class="toggle-row" for="publish-checkbox"><span class="toggle"><input id="publish-checkbox" type="checkbox" /><i></i></span><span class="toggle-copy"><strong>Publicar no OneDrive após o build</strong><small id="publish-description">Envie a box e gere os metadados públicos.</small></span></label><span id="publish-status" class="publish-status">Opcional</span></div>
+              <div class="namespace-row"><label for="catalog-namespace">Namespace do catálogo</label><input id="catalog-namespace" type="text" value="silvestrini" maxlength="64" pattern="[A-Za-z0-9_-]+" /><span>Usado no Vagrantfile quando publicar</span></div>
+
+              <div class="form-footer"><div class="selection-summary" id="selection-summary">Selecione um perfil e um provider.</div><button class="build-button" id="build-button" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg><span>Iniciar build</span><kbd>↵</kbd></button></div>
+            </section>
+
+            <aside class="details-column">
+              <section class="panel quick-panel"><div class="panel-heading compact"><div><span class="step-label">02 <i></i> RESUMO</span><h3>Pronto para construir?</h3></div><span class="ready-mark" id="ready-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span></div><p class="summary-copy">Revise sua seleção. O Studio usa o checkout Bento atual e grava a box no catálogo local do Vagrant Hub.</p><div class="summary-list"><div><span>Sistema</span><strong id="summary-os">Nenhum perfil</strong></div><div><span>Arquitetura</span><strong id="summary-arch">—</strong></div><div><span>Providers</span><strong id="summary-providers">Nenhum</strong></div><div><span>Destino</span><strong id="summary-destination">boxes/</strong></div></div><div class="output-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 9l3 3-3 3m5 0h3"/></svg><span>O log do Packer e o Vagrantfile gerado aparecem ao lado quando o build começar.</span></div></section>
+              <section class="panel requirements-panel"><div class="requirements-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3.5 7.5v9L12 21l8.5-4.5v-9L12 3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg><h3>Pré-requisitos</h3></div><ul><li><span class="check-icon">✓</span><span><strong>Packer</strong><small>Inicializa plugins e cria a imagem.</small></span></li><li><span class="check-icon">✓</span><span><strong>PowerShell 7</strong><small>Coordena o build em Windows, Linux e macOS.</small></span></li><li><span class="check-icon">✓</span><span><strong>Hypervisor</strong><small>Instalado e habilitado para o provider escolhido.</small></span></li></ul><a href="https://developer.hashicorp.com/packer/docs" target="_blank" rel="noreferrer" class="docs-link">Guia do Packer <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-9 9"/><path d="M18 13v6H5V6h6"/></svg></a></section>
+            </aside>
+          </div>
+
+          <section class="build-panel panel" id="build-panel" hidden><div class="build-panel-head"><div><span class="step-label">03 <i></i> EXECUÇÃO</span><h3 id="build-title">Saída do build</h3></div><span class="job-state" id="job-state"><i></i><span>Aguardando</span></span></div><div class="progress-track"><i id="progress-bar"></i></div><div class="terminal-toolbar"><span><i></i><i></i><i></i> packer · build output</span><button id="copy-log" type="button">Copiar log</button></div><pre class="terminal" id="terminal" aria-live="polite"><code id="terminal-output"></code><span id="terminal-caret" class="terminal-caret"></span></pre><div class="build-result" id="build-result" hidden></div></section>
+
+          <footer class="studio-footer"><span><span class="footer-mark">◆</span> Vagrant Hub Studio <i>·</i> Build local</span><span>Powered by <strong>Bento</strong>, <strong>Packer</strong> and <strong>Vagrant</strong></span></footer>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

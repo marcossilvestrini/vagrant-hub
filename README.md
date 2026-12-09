@@ -21,11 +21,13 @@ O formato público do catálogo segue o modelo documentado pelo Vagrant, com vá
 ## Pre Requisitos
 
 - vagrant >= 2.3.0
-- virtualbox >= 7.0.0
+- node.js >= 20 para a interface local
+- PowerShell 7 e Packer >= 1.14.0 para criar boxes
+- hypervisor compatível com o provider selecionado
 
 ## Fase 1
 
-Gerar boxes base usando os templates Packer do Bento oficial, com menu interativo para escolher o perfil `.pkrvars.hcl` e o provider. O menu fica em `defaults/build.ps1`; consulte [`defaults/README.md`](./defaults/README.md).
+Gerar boxes base usando os templates Packer do Bento oficial. `pwsh ./defaults/build.ps1` inicia o Vagrant Hub Studio local para buscar o perfil `.pkrvars.hcl`, escolher providers, acompanhar logs e opcionalmente publicar no OneDrive. O menu de terminal continua disponível com `pwsh ./defaults/build.ps1 -Cli`. Consulte [`defaults/README.md`](./defaults/README.md).
 
 ## Fase 2
 

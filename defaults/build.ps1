@@ -9,14 +9,46 @@
 [CmdletBinding()]
 param(
     [Parameter()]
-    [string] $BentoPath = (Join-Path $PSScriptRoot 'bento'),
+    [string] $BentoPath = $(if ($env:BENTO_PATH) { $env:BENTO_PATH } else { Join-Path $PSScriptRoot 'bento' }),
 
     [Parameter()]
     [ValidatePattern('^[A-Za-z0-9_-]+$')]
-    [string] $CatalogNamespace = 'silvestrini'
+    [string] $CatalogNamespace = 'silvestrini',
+
+    [Parameter()]
+    [string] $ProfileId,
+
+    [Parameter()]
+    [string] $ProviderIds,
+
+    [Parameter()]
+    [switch] $NonInteractive,
+
+    [Parameter()]
+    [switch] $Publish,
+
+    [Parameter()]
+    [switch] $Cli
 )
 
 $ErrorActionPreference = 'Stop'
+
+if (-not $Cli -and -not $ProfileId -and -not $ProviderIds -and -not $NonInteractive) {
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if (-not $node) {
+        throw 'Node.js 20 ou superior não foi encontrado. Instale Node.js para abrir o Vagrant Hub Studio.'
+    }
+    $studioServer = Join-Path $PSScriptRoot 'local-ui/server.mjs'
+    if (-not (Test-Path -LiteralPath $studioServer -PathType Leaf)) {
+        throw "Servidor local do Studio não encontrado: $studioServer"
+    }
+    $env:BENTO_PATH = [IO.Path]::GetFullPath($BentoPath)
+    $env:VAGRANT_HUB_CATALOG_NAMESPACE = $CatalogNamespace
+    $studioPort = if ($env:VAGRANT_HUB_PORT) { $env:VAGRANT_HUB_PORT } else { '4179' }
+    Write-Host "Iniciando Vagrant Hub Studio em http://127.0.0.1:$studioPort" -ForegroundColor Cyan
+    & $node.Source $studioServer
+    exit $LASTEXITCODE
+}
 
 if (-not (Get-Command packer -ErrorAction SilentlyContinue)) {
     throw 'Packer was not found in PATH. Install Packer and try again.'
@@ -202,22 +234,31 @@ function Stop-BentoBuilderMachines {
     }
 }
 
-Write-Host ''
-Write-Host 'Bento: selecione o sistema operacional e a versão' -ForegroundColor Cyan
-Write-Host "Fonte: $($bentoRoot.Path)"
-Write-Host ''
-
-for ($index = 0; $index -lt $profiles.Count; $index++) {
-    Write-Host ('{0,3}. {1}/{2}' -f ($index + 1), $profiles[$index].Directory.Name, $profiles[$index].BaseName)
+if ($ProfileId) {
+    $profileMatches = @($profiles | Where-Object { "$($_.Directory.Name)/$($_.Name)" -eq $ProfileId })
+    if ($profileMatches.Count -ne 1) {
+        throw "Perfil Bento inválido ou ambíguo: $ProfileId"
+    }
+    $profile = $profileMatches[0]
 }
-Write-Host '  0. Sair'
-Write-Host ''
+else {
+    Write-Host ''
+    Write-Host 'Bento: selecione o sistema operacional e a versão' -ForegroundColor Cyan
+    Write-Host "Fonte: $($bentoRoot.Path)"
+    Write-Host ''
 
-$profileChoice = Read-MenuChoice -Prompt 'Escolha o perfil Bento' -ItemCount $profiles.Count
-if ($profileChoice -eq 0) {
-    return
+    for ($index = 0; $index -lt $profiles.Count; $index++) {
+        Write-Host ('{0,3}. {1}/{2}' -f ($index + 1), $profiles[$index].Directory.Name, $profiles[$index].BaseName)
+    }
+    Write-Host '  0. Sair'
+    Write-Host ''
+
+    $profileChoice = Read-MenuChoice -Prompt 'Escolha o perfil Bento' -ItemCount $profiles.Count
+    if ($profileChoice -eq 0) {
+        return
+    }
+    $profile = $profiles[$profileChoice - 1]
 }
-$profile = $profiles[$profileChoice - 1]
 $profileText = Get-Content -LiteralPath $profile.FullName -Raw
 $osName = Get-ProfileValue -Text $profileText -Name 'os_name'
 $osVersion = Get-ProfileValue -Text $profileText -Name 'os_version'
@@ -251,7 +292,7 @@ $providers = @(
 foreach ($provider in $providers) {
     $matchingTargets = @($provider.PackerTargets | Where-Object { $profilePackerTargets -contains $_ })
     if ($matchingTargets.Count -gt 0) {
-        $provider.PackerTarget = $matchingTargets[0]
+        $provider | Add-Member -MemberType NoteProperty -Name PackerTarget -Value $matchingTargets[0] -Force
         $provider.ProfileAvailable = $true
     }
 }
@@ -301,37 +342,60 @@ function Get-ProviderUnavailableReason {
     return "$toolName não encontrado ou não está disponível no host."
 }
 
-Write-Host ''
-Write-Host "Providers Bento para $osName $osVersion ($osArch) — host: ${hostPlatform}:" -ForegroundColor Cyan
-for ($index = 0; $index -lt $providers.Count; $index++) {
-    Write-Host ('{0,2}. {1}' -f ($index + 1), $providers[$index].Name)
+$requestedProviderIds = @()
+if ($ProviderIds) {
+    $requestedProviderIds = @($ProviderIds -split '[,;]' | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique)
 }
-Write-Host ('{0,2}. Todos disponíveis neste host e perfil (em paralelo)' -f ($providers.Count + 1))
-Write-Host ' 0. Voltar'
-
-$allCompatibleChoice = $providers.Count + 1
-while ($true) {
-    $providerChoice = Read-MenuChoice -Prompt 'Escolha o provider' -ItemCount $allCompatibleChoice
-    if ($providerChoice -eq 0) { return }
-    if ($providerChoice -eq $allCompatibleChoice) {
-        $selectedProviders = @()
-        foreach ($provider in $providers) {
-            $unavailableReason = Get-ProviderUnavailableReason -Provider $provider
-            if (-not $unavailableReason) { $selectedProviders += $provider }
-            else { Write-Host "Ignorando $($provider.Name): $unavailableReason" -ForegroundColor DarkGray }
+if ($requestedProviderIds.Count -gt 0) {
+    $selectedProviders = @()
+    foreach ($providerId in $requestedProviderIds) {
+        $candidateProvider = @($providers | Where-Object { $_.FolderName -eq $providerId })[0]
+        if (-not $candidateProvider) {
+            throw "Provider desconhecido: $providerId"
         }
+        $unavailableReason = Get-ProviderUnavailableReason -Provider $candidateProvider
+        if ($unavailableReason) {
+            throw "$($candidateProvider.Name) indisponível: $unavailableReason"
+        }
+        $selectedProviders += $candidateProvider
+    }
+}
+else {
+    if ($NonInteractive) {
+        throw 'Informe ao menos um provider com -ProviderIds no modo não interativo.'
+    }
+    Write-Host ''
+    Write-Host "Providers Bento para $osName $osVersion ($osArch) — host: ${hostPlatform}:" -ForegroundColor Cyan
+    for ($index = 0; $index -lt $providers.Count; $index++) {
+        Write-Host ('{0,2}. {1}' -f ($index + 1), $providers[$index].Name)
+    }
+    Write-Host ('{0,2}. Todos disponíveis neste host e perfil (em paralelo)' -f ($providers.Count + 1))
+    Write-Host ' 0. Voltar'
+
+    $allCompatibleChoice = $providers.Count + 1
+    while ($true) {
+        $providerChoice = Read-MenuChoice -Prompt 'Escolha o provider' -ItemCount $allCompatibleChoice
+        if ($providerChoice -eq 0) { return }
+        if ($providerChoice -eq $allCompatibleChoice) {
+            $selectedProviders = @()
+            foreach ($provider in $providers) {
+                $unavailableReason = Get-ProviderUnavailableReason -Provider $provider
+                if (-not $unavailableReason) { $selectedProviders += $provider }
+                else { Write-Host "Ignorando $($provider.Name): $unavailableReason" -ForegroundColor DarkGray }
+            }
+            break
+        }
+
+        $candidateProvider = $providers[$providerChoice - 1]
+        $unavailableReason = Get-ProviderUnavailableReason -Provider $candidateProvider
+        if ($unavailableReason) {
+            Write-Host "$($candidateProvider.Name) indisponível: $unavailableReason Escolha outro provider." -ForegroundColor Yellow
+            continue
+        }
+
+        $selectedProviders = @($candidateProvider)
         break
     }
-
-    $candidateProvider = $providers[$providerChoice - 1]
-    $unavailableReason = Get-ProviderUnavailableReason -Provider $candidateProvider
-    if ($unavailableReason) {
-        Write-Host "$($candidateProvider.Name) indisponível: $unavailableReason Escolha outro provider." -ForegroundColor Yellow
-        continue
-    }
-
-    $selectedProviders = @($candidateProvider)
-    break
 }
 if ($selectedProviders.Count -eq 0) {
     throw "Nenhum provider Bento compatível com o host $hostPlatform foi encontrado."
@@ -343,6 +407,34 @@ if (Test-Path -LiteralPath $outputPath -PathType Container) {
     foreach ($artifact in Get-ChildItem -LiteralPath $outputPath -File -Filter '*.box') {
         $existingArtifacts[$artifact.FullName] = "{0}|{1}" -f $artifact.Length, $artifact.LastWriteTimeUtc.Ticks
     }
+}
+
+# Bento pins Debian images by release, but its checksum URL points at Debian's
+# moving "current" directory. Once a new point release is published, that
+# checksum list no longer contains the older ISO pinned by the profile. Keep
+# the upstream profile untouched and resolve that exact release from Debian's
+# official CD image archive at build time.
+$debianOverridePath = $null
+if ($osName -eq 'debian') {
+    $profileIsoUrl = Get-ProfileValue -Text $profileText -Name 'iso_url'
+    $isoUri = $null
+    if (-not [Uri]::TryCreate($profileIsoUrl, [UriKind]::Absolute, [ref]$isoUri)) {
+        throw "URL ISO inválida no perfil Bento: $profileIsoUrl"
+    }
+    $isoFileName = [Uri]::UnescapeDataString([IO.Path]::GetFileName($isoUri.AbsolutePath))
+    $isoMatch = [regex]::Match($isoFileName, '^debian-(?<release>\d+\.\d+\.\d+)-(?<arch>amd64|arm64)-.+\.iso$')
+    if (-not $isoMatch.Success) {
+        throw "Não foi possível identificar release e arquitetura Debian na ISO do perfil Bento: $isoFileName"
+    }
+
+    $release = $isoMatch.Groups['release'].Value
+    $debianArch = $isoMatch.Groups['arch'].Value
+    $archiveBase = "https://cdimage.debian.org/cdimage/archive/$release/$debianArch/iso-cd"
+    $checksumUri = "$archiveBase/SHA256SUMS"
+    $debianOverridePath = Join-Path ([IO.Path]::GetTempPath()) "vagrant-hub-debian-$PID-$(Get-Date -Format 'yyyyMMddHHmmss').pkrvars.hcl"
+    $archiveIsoUrl = "$archiveBase/$isoFileName"
+    Write-Host "Usando ISO e checksum oficiais da release Debian $release..." -ForegroundColor Cyan
+    Set-Content -LiteralPath $debianOverridePath -Value "iso_url = `"$archiveIsoUrl`"`niso_checksum = `"file:$checksumUri`"`n" -Encoding utf8NoBOM
 }
 
 Push-Location -LiteralPath $bentoRoot.Path
@@ -367,9 +459,6 @@ try {
     $providerSources = ($selectedProviders | ForEach-Object { '"source.{0}"' -f $_.PackerTarget }) -join ', '
     $providerVariablesPath = Join-Path ([IO.Path]::GetTempPath()) "vagrant-hub-bento-sources-$PID-$logTimestamp.pkrvars.hcl"
     Set-Content -LiteralPath $providerVariablesPath -Value "sources_enabled = [$providerSources]`n" -Encoding utf8NoBOM
-    $providerSources = ($selectedProviders | ForEach-Object { '"source.{0}"' -f $_.PackerTarget }) -join ', '
-    $providerVariablesPath = Join-Path ([IO.Path]::GetTempPath()) "vagrant-hub-bento-sources-$PID-$logTimestamp.pkrvars.hcl"
-    Set-Content -LiteralPath $providerVariablesPath -Value "sources_enabled = [$providerSources]`n" -Encoding utf8NoBOM
     $packerLogPath = Join-Path $logDirectory "packer-$osName-$osVersion-$osArch-$providerSlug-$logTimestamp.log"
     $previousPackerLog = [Environment]::GetEnvironmentVariable('PACKER_LOG', 'Process')
     $previousPackerLogPath = [Environment]::GetEnvironmentVariable('PACKER_LOG_PATH', 'Process')
@@ -379,7 +468,10 @@ try {
     try {
         $env:PACKER_LOG = '1'
         $env:PACKER_LOG_PATH = $packerLogPath
-        & packer build -force "-only=$targets" "-parallel-builds=$($selectedProviders.Count)" "-var-file=$profileRelativePath" "-var-file=$providerVariablesPath" './packer_templates'
+        $packerBuildArguments = @('build', '-force', "-only=$targets", "-parallel-builds=$($selectedProviders.Count)", "-var-file=$profileRelativePath", "-var-file=$providerVariablesPath")
+        if ($debianOverridePath) { $packerBuildArguments += "-var-file=$debianOverridePath" }
+        $packerBuildArguments += './packer_templates'
+        & packer @packerBuildArguments
         if ($LASTEXITCODE -ne 0) {
             $packerExitCode = $LASTEXITCODE
             Stop-BentoBuilderMachines -Providers $selectedProviders -OutputDirectories $builderOutputDirectories -MachineName "$osName-$osVersion-$(if ($osArch -eq 'x86_64') { 'amd64' } else { $osArch })"
@@ -390,6 +482,7 @@ try {
         [Environment]::SetEnvironmentVariable('PACKER_LOG', $previousPackerLog, 'Process')
         [Environment]::SetEnvironmentVariable('PACKER_LOG_PATH', $previousPackerLogPath, 'Process')
         Remove-Item -LiteralPath $providerVariablesPath -Force -ErrorAction SilentlyContinue
+        if ($debianOverridePath) { Remove-Item -LiteralPath $debianOverridePath -Force -ErrorAction SilentlyContinue }
     }
 }
 finally {
@@ -446,7 +539,15 @@ end
     Write-Host "Para testar localmente: cd `"$destinationPath`"; vagrant up" -ForegroundColor Cyan
 
     while ($true) {
-        $publishChoice = Read-Host "Deseja publicar esta box no OneDrive? [s/N]"
+        if ($Publish) {
+            $publishChoice = 's'
+        }
+        elseif ($NonInteractive) {
+            $publishChoice = 'n'
+        }
+        else {
+            $publishChoice = Read-Host "Deseja publicar esta box no OneDrive? [s/N]"
+        }
         if ([string]::IsNullOrWhiteSpace($publishChoice) -or $publishChoice -match '^(n|nao|não)$') {
             Write-Host 'Box mantida apenas localmente.' -ForegroundColor DarkGray
             break

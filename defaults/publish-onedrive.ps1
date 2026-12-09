@@ -59,7 +59,11 @@ $providerFolder = Split-Path -Leaf (Split-Path -Parent $boxFile.FullName)
 $provider = switch ($providerFolder.ToLowerInvariant()) {
     'virtualbox' { 'virtualbox' }
     'vmware' { 'vmware_desktop' }
-    default { throw "A box precisa estar em uma pasta provider 'virtualbox' ou 'vmware': $($boxFile.DirectoryName)" }
+    'parallels' { 'parallels' }
+    'utm' { 'utm' }
+    'qemu' { 'qemu' }
+    'hyperv' { 'hyperv' }
+    default { throw "Provider de box Bento não reconhecido: $($boxFile.DirectoryName)" }
 }
 $version = Split-Path -Leaf (Split-Path -Parent $boxFile.DirectoryName)
 $osName = Split-Path -Leaf (Split-Path -Parent (Split-Path -Parent $boxFile.DirectoryName))
@@ -73,27 +77,52 @@ $relativeRemotePath = ($RemoteFolder, 'boxes', $osName, $version, $providerFolde
 $remoteBox = "${RemoteName}:$relativeRemotePath"
 $checksum = (Get-FileHash -LiteralPath $boxFile.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 
-Write-Host "Enviando $($boxFile.Name) para $remoteBox..." -ForegroundColor Cyan
-& $rclone copyto $boxFile.FullName $remoteBox --progress
-if ($LASTEXITCODE -ne 0) {
-    throw "Upload para o OneDrive falhou (código $LASTEXITCODE)."
+if ([string]::IsNullOrWhiteSpace($PublicationPath)) {
+    $PublicationPath = Join-Path $PSScriptRoot 'onedrive-publication.json'
 }
-
-Write-Host 'Criando link anônimo somente para visualização/download...' -ForegroundColor Cyan
-$linkOutput = @(& $rclone link $remoteBox --onedrive-link-scope anonymous --onedrive-link-type view 2>&1)
-if ($LASTEXITCODE -ne 0) {
-    throw "Não foi possível criar o link público no OneDrive: $($linkOutput -join "`n")"
+else {
+    $PublicationPath = [IO.Path]::GetFullPath($PublicationPath)
 }
 $shareUrl = $null
-foreach ($line in $linkOutput) {
-    if ([string] $line -match 'https://\S+') {
-        $shareUrl = $Matches[0].TrimEnd('.', ',', ')')
+$reusePublishedFile = $false
+if (Test-Path -LiteralPath $PublicationPath -PathType Leaf) {
+    try {
+        $previousPublication = Get-Content -LiteralPath $PublicationPath -Raw | ConvertFrom-Json
+        if ($previousPublication.sha256 -eq $checksum -and $previousPublication.remote_path -eq $relativeRemotePath -and $previousPublication.url -match '^https://') {
+            $shareUrl = [string]$previousPublication.url
+            $reusePublishedFile = $true
+        }
+    }
+    catch {
+        Write-Verbose "Registro de publicação anterior não pôde ser reutilizado: $($_.Exception.Message)"
     }
 }
-if (-not $shareUrl) {
-    throw "rclone não retornou um link HTTPS: $($linkOutput -join "`n")"
+
+if ($reusePublishedFile) {
+    Write-Host "A box $($boxFile.Name) já está no OneDrive com o mesmo SHA-256; vou atualizar os metadados sem reenviar o arquivo." -ForegroundColor DarkGray
 }
-$downloadUrl = if ($shareUrl.Contains('?')) { "$shareUrl&download=1" } else { "$shareUrl?download=1" }
+else {
+    Write-Host "Enviando $($boxFile.Name) para $remoteBox..." -ForegroundColor Cyan
+    & $rclone copyto $boxFile.FullName $remoteBox --progress
+    if ($LASTEXITCODE -ne 0) {
+        throw "Upload para o OneDrive falhou (código $LASTEXITCODE)."
+    }
+
+    Write-Host 'Criando link anônimo somente para visualização/download...' -ForegroundColor Cyan
+    $linkOutput = @(& $rclone link $remoteBox --onedrive-link-scope anonymous --onedrive-link-type view 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        throw "Não foi possível criar o link público no OneDrive: $($linkOutput -join "`n")"
+    }
+    foreach ($line in $linkOutput) {
+        if ([string] $line -match 'https://\S+') {
+            $shareUrl = $Matches[0].TrimEnd('.', ',', ')')
+        }
+    }
+    if (-not $shareUrl) {
+        throw "rclone não retornou um link HTTPS: $($linkOutput -join "`n")"
+    }
+}
+$downloadUrl = if ($shareUrl.Contains('?')) { $shareUrl + '&download=1' } else { $shareUrl + '?download=1' }
 $boxName = $osName
 $vagrantBoxName = "$CatalogNamespace/$boxName"
 if (-not $Architecture) {
@@ -170,7 +199,7 @@ foreach ($line in $catalogLinkOutput) {
 if (-not $catalogUrl) {
     throw "rclone não retornou um link HTTPS para o catálogo: $($catalogLinkOutput -join "`n")"
 }
-$catalogDownloadUrl = if ($catalogUrl.Contains('?')) { "$catalogUrl&download=1" } else { "$catalogUrl?download=1" }
+$catalogDownloadUrl = if ($catalogUrl.Contains('?')) { $catalogUrl + '&download=1' } else { $catalogUrl + '?download=1' }
 $cookieJar = 'File.join(__dir__, "onedrive.cookies")'
 $vagrantfile = @"
 Vagrant.configure("2") do |config|
@@ -211,13 +240,61 @@ $publication = [pscustomobject] @{
     vagrantfile_path = $vagrantfilePath
     published        = (Get-Date).ToUniversalTime().ToString('o')
 }
-if ([string]::IsNullOrWhiteSpace($PublicationPath)) {
-    $PublicationPath = Join-Path $PSScriptRoot 'onedrive-publication.json'
+$publication | ConvertTo-Json | Set-Content -LiteralPath $PublicationPath -Encoding UTF8
+
+# Keep the static portal projection in sync with each successful provider
+# publication. GitHub Pages will show it after this catalog change is pushed.
+$portalCatalogPath = Join-Path $PSScriptRoot '..\portal\src\data\catalog.json'
+if (Test-Path -LiteralPath $portalCatalogPath -PathType Leaf) {
+    $portalCatalog = Get-Content -LiteralPath $portalCatalogPath -Raw | ConvertFrom-Json
+    $portalOsLabels = @{
+        almalinux = 'AlmaLinux'; amazonlinux = 'Amazon Linux'; centos = 'CentOS Stream'; debian = 'Debian'
+        fedora = 'Fedora'; freebsd = 'FreeBSD'; macos = 'macOS'; opensuse = 'openSUSE'; oraclelinux = 'Oracle Linux'
+        rhel = 'Red Hat Enterprise Linux'; rockylinux = 'Rocky Linux'; sles = 'SUSE Linux Enterprise'; solaris = 'Solaris'
+        ubuntu = 'Ubuntu'; windows = 'Windows'
+    }
+    $portalOsName = $portalOsLabels[$osName]
+    if (-not $portalOsName) { $portalOsName = (Get-Culture).TextInfo.ToTitleCase($osName) }
+    $portalVersion = if ($osName -in @('debian', 'almalinux', 'centos', 'oraclelinux', 'rhel', 'rockylinux', 'sles')) { $version.Split('.')[0] } else { $version }
+    $portalArchitecture = $vagrantArchitecture
+    $portalSlug = "$osName-$portalVersion".ToLowerInvariant()
+    if ($portalArchitecture -ne 'amd64') { $portalSlug += "-$portalArchitecture" }
+    $portalBox = @($portalCatalog.boxes | Where-Object { $_.slug -eq $portalSlug -and $_.namespace -eq $CatalogNamespace }) | Select-Object -First 1
+    if (-not $portalBox) {
+        $portalTags = @($portalOsName, 'Base', $portalArchitecture)
+        if ($osName -notin @('freebsd', 'macos', 'solaris', 'windows')) { $portalTags += 'Linux' }
+        $portalBox = [pscustomobject][ordered]@{
+            slug = $portalSlug; namespace = $CatalogNamespace; name = $portalSlug
+            title = "$portalOsName $portalVersion"; subtitle = $portalArchitecture
+            description = "Box $portalOsName $portalVersion para Vagrant."
+            os = $portalOsName; version = $version; architecture = $portalArchitecture
+            tags = $portalTags; featured = $false; providers = @()
+        }
+        $portalCatalog.boxes = @($portalCatalog.boxes) + @($portalBox)
+    }
+    $portalBox.version = $version
+    $portalBox.architecture = $portalArchitecture
+    $providerLabel = switch ($provider) {
+        'virtualbox' { 'VirtualBox' }
+        'vmware_desktop' { 'VMware Workstation' }
+        'parallels' { 'Parallels Desktop' }
+        'utm' { 'UTM' }
+        'qemu' { 'QEMU' }
+        'hyperv' { 'Hyper-V' }
+    }
+    $portalProvider = [pscustomobject][ordered]@{
+        name = $provider; label = $providerLabel; downloadUrl = $downloadUrl
+        checksumType = 'sha256'; checksum = $checksum; sizeBytes = $boxFile.Length; file = $boxFile.Name
+    }
+    $portalProviders = @($portalBox.providers | Where-Object { $_.name -ne $provider }) + @($portalProvider)
+    $portalBox.providers = @($portalProviders | Sort-Object name)
+    $portalCatalog.updatedAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $portalCatalog | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $portalCatalogPath -Encoding utf8NoBOM
+    Write-Host "Catálogo local do portal atualizado: $portalCatalogPath" -ForegroundColor Green
 }
 else {
-    $PublicationPath = [IO.Path]::GetFullPath($PublicationPath)
+    Write-Warning "Catálogo do portal não encontrado; os metadados OneDrive foram publicados, mas o portal não foi sincronizado: $portalCatalogPath"
 }
-$publication | ConvertTo-Json | Set-Content -LiteralPath $PublicationPath -Encoding UTF8
 
 Write-Host ''
 Write-Host 'Publicação concluída.' -ForegroundColor Green

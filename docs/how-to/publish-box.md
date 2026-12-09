@@ -35,6 +35,6 @@ O `Vagrantfile` de exemplo é atualizado com a URL e as opções de download do 
 
 ## Integrar o catálogo ao portal
 
-O portal lê `portal/src/data/catalog.json` no build estático. A etapa de sincronização automática dos manifests OneDrive para esse arquivo ainda será criada. Durante o MVP, atualize o catálogo do portal com os dados da publicação e envie a alteração para a branch `main`.
+Após publicar cada provider, `publish-onedrive.ps1` atualiza `portal/src/data/catalog.json` com a URL de download, SHA-256 e tamanho. Publicar outro provider da mesma box acrescenta-o ao mesmo registro do catálogo. O portal é estático: para atualizar o GitHub Pages, revise e envie a alteração do catálogo para a branch `main`.
 
 Veja [o contrato de catálogo](../reference/catalog.md) e a decisão [ADRs 0002 e 0003](../decisions/).

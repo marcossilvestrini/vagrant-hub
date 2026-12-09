@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-11T00:30:01Z",
+  "updatedAt": "2026-12-09T01:25:38Z",
   "boxes": [
     {
       "slug": "debian-13",
@@ -12,16 +12,30 @@
       "os": "Debian",
       "version": "13.7",
       "architecture": "amd64",
-      "tags": ["Debian", "Linux", "Base", "x86_64"],
+      "tags": [
+        "Debian",
+        "Linux",
+        "Base",
+        "x86_64"
+      ],
       "featured": true,
       "providers": [
+        {
+          "name": "virtualbox",
+          "label": "VirtualBox",
+          "downloadUrl": "https://1drv.ms/u/c/0a70330a94c24dd2/IQAvcbAuibZySZVen8NC6XTlAdq3ixDgPYOssZcWZvSzTo0?download=1",
+          "checksumType": "sha256",
+          "checksum": "2e1700fd1e9a5bc2c72af61111d835d6755cd2f25fac0ecac6d85050ab4db5f0",
+          "sizeBytes": 1153386609,
+          "file": "debian-13.7-x86_64.virtualbox.box"
+        },
         {
           "name": "vmware_desktop",
           "label": "VMware Workstation",
           "downloadUrl": "https://1drv.ms/u/c/0a70330a94c24dd2/IQAAeZWvL93oRKBDa9J6l72YAZekvwRePc_oxOgxq1JPZPQ?download=1",
           "checksumType": "sha256",
-          "checksum": "f0a46e1a035ea3a285fc6bf7bc3e66699876a07a70dbcf5d6d3549e64f6cee83",
-          "sizeBytes": 1109696433,
+          "checksum": "222439e63169a965e344b187a51d0445c72af6f268ee67a30a736bdf007169a5",
+          "sizeBytes": 1184773738,
           "file": "debian-13.7-x86_64.vmware.box"
         }
       ]

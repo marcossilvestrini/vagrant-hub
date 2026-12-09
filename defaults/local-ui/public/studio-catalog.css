@@ -1,0 +1,355 @@
+/* Keep compact metadata readable while retaining a dense desktop workspace. */
+.eyebrow,.step-label,.required-note,.field-hint,.loading-copy,.dependency-chip,.profile-option-copy small,.profile-option .arch-tag,.search-control kbd,.build-button kbd,.provider-copy small,.experimental-badge,.provider-note,.toggle-copy small,.publish-status,.selection-summary,.summary-copy,.summary-list span,.summary-list strong,.output-note,.requirements-panel li small,.docs-link,.terminal-toolbar,.terminal-toolbar button,.job-state,.build-result,.studio-footer{
+  font-size:10px
+}
+
+.connection-pill,.profile-option-copy strong,.provider-copy strong,.field-description,.field-label-row label,.field-title,.text-button,.toggle-copy strong,.provider-empty,.empty-loading,.empty-filter,.requirements-panel li strong{
+  font-size:11px
+}
+
+
+.field-label-row label,.field-title{
+  font-size:13px
+}
+.field-description,.summary-copy{
+  font-size:12px
+}
+.search-control input{
+  font-size:13px
+}
+.profile-list{
+  max-height:360px;
+  gap:8px
+}
+.profile-filters{
+  display:grid;
+  grid-template-columns:minmax(170px,.8fr) minmax(0,1.2fr);
+  align-items:end;
+  gap:12px;
+  margin-top:11px
+}
+.distro-filter,.architecture-filter{
+  display:grid;
+  gap:6px
+}
+.distro-filter>span,.architecture-filter>span{
+  color:#aebfd5;
+  font-size:10px;
+  font-weight:650
+}
+.distro-filter select{
+  width:100%;
+  height:34px;
+  padding:0 30px 0 9px;
+  border:1px solid #2b4260;
+  border-radius:6px;
+  background:#0a192d;
+  color:#e1eafa;
+  font:inherit;
+  font-size:11px
+}
+.distro-filter select:focus{
+  border-color:#4687d8;
+  outline:0;
+  box-shadow:0 0 0 3px #2b78dc20
+}
+.architecture-options{
+  display:flex;
+  gap:4px
+}
+.architecture-options button{
+  min-height:34px;
+  padding:0 9px;
+  border:1px solid #2b4260;
+  border-radius:6px;
+  background:#0a192d;
+  color:#9db0c9;
+  font:inherit;
+  font-size:10px;
+  cursor:pointer
+}
+.architecture-options button:hover{
+  border-color:#4774aa;
+  color:#e5efff
+}
+.architecture-options button.active{
+  border-color:#397bc5;
+  background:#153252;
+  color:#c5ddff;
+  box-shadow:inset 0 0 0 1px #3175be30
+}
+.distro-group{
+  overflow:hidden;
+  border:1px solid #223a58;
+  border-radius:8px;
+  background:#09172a
+}
+.distro-group.expanded{
+  border-color:#2b4d75
+}
+.distro-heading{
+  display:flex;
+  width:100%;
+  align-items:center;
+  gap:10px;
+  padding:9px 11px;
+  border:0;
+  background:linear-gradient(90deg,#10213a,#0c1b30);
+  color:#e4edfa;
+  text-align:left;
+  cursor:pointer
+}
+.distro-heading:hover{
+  background:#142947
+}
+.distro-heading .os-symbol{
+  width:28px;
+  height:28px;
+  font-size:10px
+}
+.distro-heading-copy{
+  display:grid;
+  gap:2px
+}
+.distro-heading-copy strong{
+  font-size:13px;
+  font-weight:650
+}
+.distro-heading-copy small{
+  color:#a5b7d0;
+  font-size:10px
+}
+.distro-chevron{
+  margin-left:auto;
+  color:#8ca8ca;
+  font-size:17px;
+  transition:transform .16s
+}
+.distro-group.expanded .distro-chevron{
+  transform:rotate(180deg)
+}
+.distro-content{
+  display:grid;
+  gap:9px;
+  padding:11px
+}
+.architecture-section{
+  display:grid;
+  grid-template-columns:76px minmax(0,1fr);
+  align-items:start;
+  gap:10px
+}
+.architecture-heading{
+  display:grid;
+  gap:3px;
+  padding-top:7px
+}
+.architecture-heading>span{
+  color:#c4d4e9;
+  font-size:10px;
+  font-weight:700
+}
+.architecture-heading small{
+  color:#9aadc7;
+  font-size:9px
+}
+.architecture-profiles{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px
+}
+.profile-option{
+  min-height:48px;
+  padding:6px 8px;
+  border-color:#1d3450;
+  background:#0b1a2e
+}
+.profile-option .os-symbol{
+  width:25px;
+  height:25px
+}
+.profile-option-copy strong{
+  font-size:12px
+}
+.profile-option-copy small,.profile-option .arch-tag{
+  color:#a4b6ce;
+  font-size:10px
+}
+.profile-option.selected{
+  border-color:#4b8bd4;
+  background:linear-gradient(100deg,#17385d,#122946)
+}
+.profile-option.selected .profile-option-copy small{
+  color:#c2d3e8
+}
+.profile-option:focus-visible,.distro-heading:focus-visible{
+  outline-offset:-2px
+}
+.host-name,.required-note,.field-hint,.loading-copy,.dependency-chip,.provider-copy small,.provider-note,.toggle-copy small,.publish-status,.selection-summary,.summary-list span,.summary-list strong,.output-note,.requirements-panel li small,.docs-link,.studio-footer{
+  color:#adbed4
+}
+.dependency-chip{
+  font-size:11px
+}
+.dependency-chip.ready{
+  color:#a9e8d2
+}
+.dependency-chip.missing{
+  color:#ffc1c8
+}
+.connection-pill,.job-state{
+  font-size:11px
+}
+.provider-copy strong{
+  font-size:12px
+}
+.provider-copy small{
+  font-size:10px
+}
+.provider-option{
+  min-height:64px;
+  padding:10px
+}
+.provider-note{
+  font-size:11px
+}
+.summary-copy{
+  color:#b4c4d8
+}
+.summary-list span{
+  font-size:10px
+}
+.summary-list strong{
+  font-size:11px
+}
+.output-note{
+  font-size:10px
+}
+.requirements-panel li small{
+  font-size:10px
+}
+.studio-footer{
+  font-size:10px
+}
+.terminal{
+  font-size:11px
+}
+.search-control kbd,.build-button kbd,.experimental-badge,.publish-status{
+  font-size:9px
+}
+@media(max-width:760px){
+  .profile-filters{
+  grid-template-columns:1fr
+}
+.architecture-profiles{
+  grid-template-columns:1fr
+}
+.architecture-section{
+  grid-template-columns:70px minmax(0,1fr)
+}
+
+}
+@media(max-width:520px){
+  .profile-filters{
+  gap:9px
+}
+.architecture-options button{
+  flex:1;
+  padding-inline:5px
+}
+.distro-content{
+  padding:8px
+}
+.architecture-section{
+  grid-template-columns:65px minmax(0,1fr);
+  gap:6px
+}
+.profile-list{
+  max-height:320px
+}
+.provider-option{
+  min-height:60px
+}
+
+}
+
+.namespace-row{
+  display:grid;
+  grid-template-columns:minmax(120px,auto) 160px 1fr;
+  align-items:center;
+  gap:10px;
+  margin-top:11px;
+  padding:0 2px;
+  color:#8399b7;
+  font-size:10px
+}
+.namespace-row label{
+  color:#aebfd5;
+  font-weight:600
+}
+.namespace-row input{
+  width:100%;
+  padding:7px 9px;
+  border:1px solid #2b4260;
+  border-radius:6px;
+  background:#081629;
+  color:#e6effd;
+  font:inherit;
+  font-size:11px
+}
+.namespace-row input:focus{
+  border-color:#4687d8;
+  outline:0;
+  box-shadow:0 0 0 3px #2b78dc20
+}
+.namespace-row span{
+  color:#748aa7;
+  font-size:9px
+}
+@media(max-width:520px){
+  .namespace-row{
+  grid-template-columns:1fr 125px
+}
+.namespace-row span{
+  grid-column:1/-1
+}
+
+}
+
+/* Local vector marks give each operating system a distinct, readable identity. */
+.distro-heading .os-symbol,.profile-option .os-symbol{
+  display:grid;
+  flex:0 0 auto;
+  place-items:center;
+  overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--distro-color) 36%,#223a58);
+  background:color-mix(in srgb,var(--distro-color) 13%,#0b1a2e);
+  color:var(--distro-color);
+}
+.distro-heading .os-symbol{
+  width:34px;
+  height:34px;
+  border-radius:9px;
+}
+.profile-option .os-symbol{
+  width:32px;
+  height:32px;
+  border-radius:8px;
+}
+.distro-logo{
+  display:block;
+  width:22px;
+  height:22px;
+}
+.distro-heading .distro-logo{
+  width:24px;
+  height:24px;
+}
+.profile-option.selected .os-symbol{
+  background:color-mix(in srgb,var(--distro-color) 19%,#10233c);
+}
+
+
+
+
+
