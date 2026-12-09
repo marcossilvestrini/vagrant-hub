@@ -360,3 +360,8 @@ debug/
 /portal/dist/
 /portal/.astro/
 
+# The generic Python environment rule ignores every folder named "scripts".
+# Keep the portal's authored TypeScript client code in the repository.
+!/portal/src/scripts/
+!/portal/src/scripts/**
+
